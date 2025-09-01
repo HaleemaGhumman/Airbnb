@@ -52,10 +52,10 @@ function getUserDataFromReq(req) {
   return new Promise((resolve, reject) => {
     const token = req.cookies?.token || req.headers?.authorization?.split(" ")[1];
     if (!token) {
-      return reject(new Error("No token provided"));
+      return reject("No token provided"); // ✅ just a string, not an Error
     }
     jwt.verify(token, jwtSecret, {}, (err, userData) => {
-      if (err) return reject(err);
+      if (err) return reject("Invalid token");
       resolve(userData);
     });
   });
@@ -63,10 +63,8 @@ function getUserDataFromReq(req) {
 
 
 // ------------------- API Routes ------------------- //
-
 // Test
 app.get("/api/test", (req, res) => res.json("test ok"));
-
 // Register
 app.post("/api/register", async (req, res) => {
   const { name, email, password } = req.body;
@@ -74,13 +72,17 @@ app.post("/api/register", async (req, res) => {
     const userDoc = await User.create({
       name,
       email,
-      password: bcrypt.hashSync(password, bcryptSalt),
+      password_hash: bcrypt.hashSync(password, bcryptSalt),
+      role: "user",   // 👉 yahan fix, hamesha "user" hi save hoga
     });
+
     res.json({ success: true, userDoc });
   } catch (error) {
-    res.status(422).json(error);
+    console.error("Registration Error:", error);
+    res.status(422).json({ success: false, error: error.message });
   }
 });
+
 
 // Login
 app.post("/api/login", async (req, res) => {
@@ -88,34 +90,144 @@ app.post("/api/login", async (req, res) => {
   const userDoc = await User.findOne({ email });
   if (!userDoc) return res.status(404).json("User not found");
 
-  const passOk = bcrypt.compareSync(password, userDoc.password);
+  const passOk = bcrypt.compareSync(password, userDoc.password_hash);
   if (!passOk) return res.status(422).json("Password incorrect");
 
   jwt.sign(
-    { email: userDoc.email, id: userDoc._id },
+    { email: userDoc.email, id: userDoc._id, role: userDoc.role },
     process.env.SECRET_KEY,
     {},
     (err, token) => {
       if (err) throw err;
-      res.cookie("token", token).json(userDoc);
+      res.cookie("token", token).json({userDoc, token});
     }
   );
 });
 
-// Profile
-app.get("/api/profile", (req, res) => {
+// // Profile
+// app.get("/api/profile", (req, res) => {
+//   const { token } = req.cookies;
+//   if (!token) return res.json(null);
+
+//   jwt.verify(token, process.env.SECRET_KEY, {}, async (err, userData) => {
+//     if (err) throw err;
+//     const { name, email, _id } = await User.findById(userData.id);
+//     res.json({ name, email, _id });
+//   });
+// });
+// Get user profile
+app.get("/api/profile", async (req, res) => {
   const { token } = req.cookies;
   if (!token) return res.json(null);
 
   jwt.verify(token, process.env.SECRET_KEY, {}, async (err, userData) => {
-    if (err) throw err;
-    const { name, email, _id } = await User.findById(userData.id);
-    res.json({ name, email, _id });
+    if (err) return res.status(401).json({ error: "Unauthorized" });
+
+    const user = await User.findById(userData.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    res.json({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      created_at: user.created_at,
+      _id: user._id,
+    });
   });
 });
 
+// Update profile
+app.put("/api/profile", async (req, res) => {
+  const { token } = req.cookies;
+  if (!token) return res.status(401).json({ error: "Unauthorized" });
+
+  jwt.verify(token, process.env.SECRET_KEY, {}, async (err, userData) => {
+    if (err) return res.status(401).json({ error: "Unauthorized" });
+
+    const { name, email, password } = req.body;
+    const user = await User.findById(userData.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    // Update fields
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (password) {
+      const salt = await bcrypt.genSalt(10);
+      user.password_hash = await bcrypt.hash(password, salt);
+    }
+
+    await user.save();
+    res.json({
+      message: "Profile updated successfully",
+      user: {
+        name: user.name,
+        email: user.email,
+        role: user.role,
+         created_at: user.created_at, // ✅ add this
+      },
+    });
+  });
+});
+// // Logout
+ app.post("/api/logout", (req, res) => res.cookie("token", "").json(true));
 // Logout
-app.post("/api/logout", (req, res) => res.cookie("token", "").json(true));
+// app.post("/api/logout", (req, res) => {
+//   res
+//     .cookie("token", "", {
+//       httpOnly: true,
+//       expires: new Date(0),
+//       path: "/",
+//     })
+//     .json({ message: "Logged out successfully" });
+// });
+
+// Delete account
+app.delete("/api/profile", async (req, res) => {
+  const { token } = req.cookies;
+  if (!token) return res.status(401).json({ error: "Unauthorized" });
+
+  jwt.verify(token, process.env.SECRET_KEY, {}, async (err, userData) => {
+    if (err) return res.status(401).json({ error: "Unauthorized" });
+
+    const user = await User.findById(userData.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    await User.findByIdAndDelete(userData.id);
+
+    // Clear the token after deleting
+    res
+      .cookie("token", "", { httpOnly: true, expires: new Date(0), path: "/" })
+      .json({ message: "Account deleted successfully" });
+  });
+});
+// Add to favorites
+app.post("/api/favorites", async (req, res) => {
+  const userData = await getUserDataFromReq(req)
+  const { placeId } = req.body
+
+  const user = await User.findById(userData.id)
+  if (!user.favorites.includes(placeId)) {
+    user.favorites.push(placeId)
+    await user.save()
+  }
+  res.json(user.favorites)
+})
+
+// Remove from favorites
+app.delete("/favorites/:id", async (req, res) => {
+  const userData = await getUserDataFromReq(req)
+  const user = await User.findById(userData.id)
+  user.favorites = user.favorites.filter(fav => fav.toString() !== req.params.id)
+  await user.save()
+  res.json(user.favorites)
+})
+
+// Get all favorites with place details
+app.get("/api/favorites", async (req, res) => {
+  const userData = await getUserDataFromReq(req)
+  const user = await User.findById(userData.id).populate("favorites")
+  res.json(user.favorites)
+})
 
 // Upload by link
 app.post("/api/upload-by-link", async (req, res) => {

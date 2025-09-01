@@ -1,7 +1,6 @@
 import React from 'react'
 
 const Perks = ({selected  , onChange }) => {
-
   function handleCbClick(e){
     const {checked , name} = e.target;
     if(checked){
@@ -12,8 +11,8 @@ const Perks = ({selected  , onChange }) => {
     }
 
   }
-
   return (
+     
     <div className='grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 mt-2'>
        <label className ="border p-4 flex rounded-2xl gap-2 items-center cursor-pointer">
                                 <input type="checkbox" checked={selected.includes('wifi')} name='wifi'  onChange={handleCbClick} />
@@ -23,6 +22,7 @@ const Perks = ({selected  , onChange }) => {
 
                                 <span>Wifi</span>
                             </label>
+
                             <label  className='border p-4 flex rounded-2xl gap-2 items-center cursor-pointer'>
                                 <input type="checkbox"checked={selected.includes('petFriendly')} name='petFriendly'  onChange={handleCbClick}/>
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
@@ -56,6 +56,7 @@ const Perks = ({selected  , onChange }) => {
                             </label>
       
     </div>
+   
   )
 }
 

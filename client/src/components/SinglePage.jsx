@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom'
 import AddressLink from './AddressLink'
 import BookingWidget from './BookingWidget'
 import PlaceGallery from './PlaceGallery'
-
+import AccountNav from './AccountNav'
 const SinglePage = () => {
     const { id } = useParams()
     const [place, setPlace] = useState(null)
@@ -23,6 +23,7 @@ const SinglePage = () => {
 
     if (showAllPhotos) {
         return (
+            
             <div className='absolute inset-0 min-w-full min-h-screen'>
                 <div className='p-8 grid gap-4 bg-black items-center justify-items-center '>
 
@@ -37,7 +38,7 @@ const SinglePage = () => {
                     </div>
                     {place?.photos?.length > 0 && place.photos.map((photo, index) => (
                         <div key={index}>
-                            <img src={'http://localhost:4000/uploads/' + photo} alt="" />
+                            <img src={'http://localhost:8000/uploads/' + photo} alt="" />
 
                         </div>
 
@@ -48,6 +49,8 @@ const SinglePage = () => {
     }
 
     return (
+        <div>
+            <AccountNav /> 
         <div className='mt-8 bg-gray-100 -mx-8 px-8 pt-6'>
             <h1 className='text-3xl'>{place.title}</h1>
             <AddressLink>
@@ -81,6 +84,7 @@ const SinglePage = () => {
                 </div>
 
             </div>
+        </div>
         </div>
     )
 }

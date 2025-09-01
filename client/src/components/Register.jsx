@@ -1,21 +1,22 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import axios from 'axios'
-import api from "../axios";
+import axios from "axios";
+
 const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState("user"); // default role
 
   const registerUser = async (e) => {
-    e.preventDefault()
+    e.preventDefault();
     try {
-      await axios.post('/register', { name, email, password })
-      alert("Registered Successfully!")
+      await axios.post("/register", { name, email, password, role });
+      alert("Registered Successfully!");
     } catch (error) {
-      alert("Registration Failed: " + error.response?.data || error.message)
+      alert("Registration Failed: " + (error.response?.data || error.message));
     }
-  }
+  };
 
   return (
     <div className="mt-4 grow flex items-center justify-around">
@@ -40,9 +41,15 @@ const Register = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+
+         
+
           <button type="submit" className="primary">Register</button>
           <div className="text-center py-2 text-gray-500">
-            Already a member? <Link to="/login" className="underline text-black font-medium">Login</Link>
+            Already a member?{" "}
+            <Link to="/login" className="underline text-black font-medium">
+              Login
+            </Link>
           </div>
         </form>
       </div>

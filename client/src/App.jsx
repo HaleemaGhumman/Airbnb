@@ -12,15 +12,18 @@ import PlacesForm from './components/PlacesForm'
 import SinglePage from './components/SinglePage'
 import Bookings from './components/Bookings'
 import SingleBooking from './components/SingleBooking'
-
+  import Favorites from './components/Favourite'
 // ✅ Correct Axios config
 axios.defaults.baseURL = import.meta.env.VITE_API_BASE_URL
 axios.defaults.withCredentials = true
 
 function App() {
   return (
+    
     <UserContextProvider>
+      
       <Routes>
+         
         <Route path='/' element={<Layout />}>
           <Route index element={<Index />} />
           <Route path="/login" element={<Login />} />
@@ -32,7 +35,12 @@ function App() {
           <Route path="/account/places" element={<PlacesPage />} />
           <Route path="/account/places/new" element={<PlacesForm />} />
           <Route path="/account/places/:id" element={<PlacesForm />} />
-          <Route path="/places/:id" element={<SinglePage />} />
+          <Route path="/places/:id" element={<SinglePage />} />\
+        
+
+<Route path="/account/favourite" element={<Favorites />} />
+
+
         </Route>
       </Routes>
     </UserContextProvider>
